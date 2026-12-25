@@ -1,0 +1,14 @@
+import { z } from "zod";
+
+const schema = z.object({
+  OPEN_METEO_BASE_URL: z.url(),
+});
+
+export function getEnv(source: Record<string, string | undefined> = process.env) {
+  const result = schema.safeParse(source);
+  if (!result.success) {
+    const names = result.error.issues.map((issue) => issue.path.join("."));
+    throw new Error(`Missing or invalid environment variables: ${names.join(", ")}`);
+  }
+  return result.data;
+}
