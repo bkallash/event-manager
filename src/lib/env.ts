@@ -2,6 +2,8 @@ import { z } from "zod";
 
 const schema = z.object({
   OPEN_METEO_BASE_URL: z.url(),
+  GMAIL_USER: z.email(),
+  GMAIL_APP_PASSWORD: z.string().min(1),
 });
 
 export function getEnv(source: Record<string, string | undefined> = process.env) {

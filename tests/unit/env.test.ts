@@ -3,7 +3,11 @@ import { getEnv } from "@/lib/env";
 
 describe("getEnv", () => {
   it("returns valid variables", () => {
-    const env = { OPEN_METEO_BASE_URL: "https://api.example.com" };
+    const env = {
+      OPEN_METEO_BASE_URL: "https://api.example.com",
+      GMAIL_USER: "sender@example.com",
+      GMAIL_APP_PASSWORD: "not-a-real-password",
+    };
     expect(getEnv(env)).toEqual(env);
   });
 
