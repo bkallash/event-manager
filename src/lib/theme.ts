@@ -36,4 +36,7 @@ export const theme = createTheme({
   headings: { fontFamily: '"Red Hat Text Variable", sans-serif', fontWeight: "700" },
   radius: { xs: "4px", sm: "8px", md: "12px", lg: "16px", xl: "20px" },
   defaultRadius: "md",
+  components: {
+    Card: { defaultProps: { radius: "lg", padding: "lg", shadow: "sm", withBorder: true } },
+  },
 });
