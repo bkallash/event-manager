@@ -10,7 +10,7 @@ import { Notifications } from "@mantine/notifications";
 import { theme } from "@/lib/theme";
 
 export const metadata: Metadata = {
-  title: "CampusEventHub",
+  title: { default: "CampusEventHub", template: "%s | CampusEventHub" },
   description: "Plan campus events, book venues and manage registrations.",
 };
 
