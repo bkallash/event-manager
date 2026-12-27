@@ -6,20 +6,16 @@ const message = (to: string) => ({ to, subject: "Hi", text: "secret body", html:
 describe("GmailEmailAdapter", () => {
   const transport = { sendMail: vi.fn(), close: vi.fn() };
   const createTransport = vi.fn(() => transport);
-  const adapter = new GmailEmailAdapter(createTransport);
+  const adapter = new GmailEmailAdapter("sender@example.com", "not-a-real-password", createTransport);
   let errors: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     vi.resetAllMocks();
     createTransport.mockReturnValue(transport);
     errors = vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.stubEnv("OPEN_METEO_BASE_URL", "https://api.example.com");
-    vi.stubEnv("GMAIL_USER", "sender@example.com");
-    vi.stubEnv("GMAIL_APP_PASSWORD", "not-a-real-password");
   });
 
   afterEach(() => {
-    vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
 
@@ -46,13 +42,5 @@ describe("GmailEmailAdapter", () => {
     expect(line).toContain("Mailbox unavailable");
     expect(line).not.toContain("secret body");
     expect(line).not.toContain("not-a-real-password");
-  });
-
-  it("does not throw when the transport cannot be created", async () => {
-    createTransport.mockImplementation(() => {
-      throw new Error("Missing or invalid environment variables: GMAIL_USER");
-    });
-    await expect(adapter.send([message("a@example.com"), message("b@example.com")])).resolves.toBeUndefined();
-    expect(errors).toHaveBeenCalledTimes(2);
   });
 });

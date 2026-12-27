@@ -1,6 +1,5 @@
 import nodemailer from "nodemailer";
 import type { EmailMessage, IEmailService } from "@/core/interfaces/IEmailService";
-import { getEnv } from "@/lib/env";
 import { log } from "@/lib/logger";
 
 export type MailTransport = {
@@ -8,8 +7,7 @@ export type MailTransport = {
   close(): void;
 };
 
-function createGmailTransport(): MailTransport {
-  const env = getEnv();
+function createGmailTransport(user: string, pass: string): MailTransport {
   return nodemailer.createTransport({
     host: "smtp.gmail.com",
     port: 465,
@@ -19,28 +17,24 @@ function createGmailTransport(): MailTransport {
     connectionTimeout: 10_000,
     greetingTimeout: 10_000,
     socketTimeout: 10_000,
-    auth: { user: env.GMAIL_USER, pass: env.GMAIL_APP_PASSWORD },
+    auth: { user, pass },
   });
 }
 
 export class GmailEmailAdapter implements IEmailService {
-  constructor(private readonly createTransport: () => MailTransport = createGmailTransport) {}
+  constructor(
+    private readonly user: string,
+    private readonly password: string,
+    private readonly createTransport = createGmailTransport,
+  ) {}
 
   async send(messages: EmailMessage[]) {
     if (messages.length === 0) return;
-    let transport: MailTransport;
-    let from: string;
-    try {
-      from = getEnv().GMAIL_USER;
-      transport = this.createTransport();
-    } catch (error) {
-      messages.forEach((message) => logFailure(message, error));
-      return;
-    }
+    const transport = this.createTransport(this.user, this.password);
     await Promise.all(
       messages.map(async (message) => {
         try {
-          await transport.sendMail({ ...message, from });
+          await transport.sendMail({ ...message, from: this.user });
         } catch (error) {
           logFailure(message, error);
         }

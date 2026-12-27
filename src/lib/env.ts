@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 const schema = z.object({
+  DATABASE_URL: z.string().min(1),
+  MONGODB_URI: z.string().min(1),
   OPEN_METEO_BASE_URL: z.url(),
   GMAIL_USER: z.email(),
   GMAIL_APP_PASSWORD: z.string().min(1),
