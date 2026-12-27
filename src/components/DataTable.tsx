@@ -33,8 +33,8 @@ export function DataTable<Row extends { id: string }>({
   pending,
   emptyMessage,
 }: Props<Row>) {
-  const first = rows.length ? (page - 1) * pageSize + 1 : 0;
-  const last = rows.length ? first + rows.length - 1 : 0;
+  const first = (page - 1) * pageSize + 1;
+  const range = rows.length ? `${first}-${first + rows.length - 1}` : "0";
 
   function header({ key, header, sortable }: Column<Row>) {
     if (!sortable) return <Table.Th key={key}>{header}</Table.Th>;
@@ -84,7 +84,7 @@ export function DataTable<Row extends { id: string }>({
       </Box>
       <Group justify="space-between" px="lg" py="md">
         <Text size="sm" c="dimmed" role="status">
-          Showing {first}-{last} of {total}
+          Showing {range} of {total}
         </Text>
         <Group gap="md">
           <NativeSelect
