@@ -16,7 +16,10 @@ const test = {
 describe("assertTestDatabases", () => {
   it("accepts a Neon branch with the same database name and a separate Mongo database", () => {
     expect(() => assertTestDatabases(test, main)).not.toThrow();
-    expect(() => assertTestDatabases(test)).not.toThrow();
+  });
+
+  it("refuses when .env has no database to compare against", () => {
+    expect(() => assertTestDatabases(test)).toThrow("needed to rule out production");
   });
 
   it("refuses without .env.test", () => {
@@ -40,12 +43,12 @@ describe("assertTestDatabases", () => {
   it("requires test in the Mongo database name", () => {
     const uri = "mongodb://a.example.com:27017,b.example.com:27017/ceh";
 
-    expect(() => assertTestDatabases({ ...test, MONGODB_URI: uri })).toThrow('must contain "test"');
+    expect(() => assertTestDatabases({ ...test, MONGODB_URI: uri }, main)).toThrow('must contain "test"');
   });
 
   it("refuses a URL that names no database", () => {
     const url = "postgresql://app@ep-branch-456.eu.aws.neon.tech";
 
-    expect(() => assertTestDatabases({ ...test, DATABASE_URL: url })).toThrow("names no database");
+    expect(() => assertTestDatabases({ ...test, DATABASE_URL: url }, main)).toThrow("names no database");
   });
 });

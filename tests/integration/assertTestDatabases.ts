@@ -10,6 +10,9 @@ function parse(url: string) {
 
 export function assertTestDatabases(test: Env | undefined, main: Env = {}) {
   if (!test) throw new Error("Refusing to run integration tests: .env.test is missing");
+  if (!main.DATABASE_URL) {
+    throw new Error("Refusing to run integration tests: DATABASE_URL in .env is needed to rule out production");
+  }
   const production = new Set(names.flatMap((name) => (main[name] ? [parse(main[name]).target] : [])));
   for (const name of names) {
     const url = test[name];
