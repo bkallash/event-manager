@@ -17,6 +17,7 @@ export default defineConfig({
           name: "integration",
           include: ["tests/integration/**/*.test.ts"],
           fileParallelism: false,
+          globalSetup: "tests/integration/globalSetup.ts",
           env: existsSync(".env.test") ? parseEnv(readFileSync(".env.test", "utf8")) : {},
         },
       },
