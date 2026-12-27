@@ -1,0 +1,3 @@
+[test]
+# "bun test" skips the Vitest setup that keeps integration tests off the .env databases
+preload = ["./tests/blockBunTest.ts"]
