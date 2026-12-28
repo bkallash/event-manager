@@ -1,6 +1,8 @@
 import { ZodError } from "zod";
+import type { Actor } from "@/core/actor";
 import { AppError, type ErrorCode } from "@/core/errors";
 import { log } from "@/lib/logger";
+import { type Access, assertAccess, getActor } from "@/lib/session";
 
 const statuses: Record<ErrorCode, number> = {
   VALIDATION: 400,
@@ -28,13 +30,25 @@ function toResponse(error: unknown) {
   return errorResponse(500, "INTERNAL", "Something went wrong");
 }
 
-export function withApi<Context>(handler: (request: Request, context: Context) => Promise<Response>) {
+export function withApi<Context, Allowed extends Access>(
+  access: Allowed,
+  handler: (
+    request: Request,
+    context: Context,
+    actor: Allowed extends "public" ? undefined : Actor,
+  ) => Promise<Response>,
+) {
   return async (request: Request, context: Context) => {
     const start = Date.now();
+    let actor: Actor | undefined;
     let response: Response;
     let failure: string | undefined;
     try {
-      response = await handler(request, context);
+      if (access !== "public") {
+        actor = await getActor(request.headers);
+        assertAccess(actor, access);
+      }
+      response = await handler(request, context, actor as Parameters<typeof handler>[2]);
     } catch (error) {
       response = toResponse(error);
       if (response.status === 500) {
@@ -46,6 +60,7 @@ export function withApi<Context>(handler: (request: Request, context: Context) =
       path: new URL(request.url).pathname,
       status: response.status,
       duration: Date.now() - start,
+      userId: actor?.id,
       error: failure,
     });
     return response;
