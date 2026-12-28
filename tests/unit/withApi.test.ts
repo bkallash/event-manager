@@ -3,9 +3,11 @@ import { z } from "zod";
 import { AppError } from "@/core/errors";
 import { withApi } from "@/lib/withApi";
 
+vi.mock("@/lib/auth", () => ({ auth: {} }));
+
 async function call(handler: () => Promise<Response>) {
   const request = new Request("http://localhost/api/things?token=hidden", { method: "POST" });
-  const response = await withApi(handler)(request, undefined);
+  const response = await withApi("public", handler)(request, undefined);
   return { status: response.status, body: await response.json() };
 }
 

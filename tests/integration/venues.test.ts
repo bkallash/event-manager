@@ -1,6 +1,5 @@
-import { execSync } from "node:child_process";
 import mongoose from "mongoose";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { venueService } from "@/core/container";
 import { prisma } from "@/lib/prisma";
 import { venueListSchema } from "@/lib/schemas/venue";
@@ -14,10 +13,6 @@ async function list(params: Record<string, string> = {}) {
   const { items, total } = await venueService.list(venueListSchema.parse(params));
   return { names: items.map((item) => item.name), items, total };
 }
-
-beforeAll(() => {
-  execSync("npx prisma migrate deploy");
-}, 60_000);
 
 beforeEach(resetDatabases);
 
