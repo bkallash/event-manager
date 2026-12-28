@@ -1,17 +1,13 @@
 import type { ListResult } from "@/lib/schemas/list";
-import type { VenueListQuery } from "@/lib/schemas/venue";
+import type { VenueInput, VenueListQuery } from "@/lib/schemas/venue";
 
-export type Venue = {
-  id: string;
-  name: string;
-  location: string;
-  capacity: number;
-  hourlyRate: string;
-  lat: number;
-  lng: number;
-  isOutdoor: boolean;
-};
+export type Venue = VenueInput & { id: string };
 
 export interface IVenueRepo {
   list(query: VenueListQuery): Promise<ListResult<Venue>>;
+  findById(id: string): Promise<Venue | null>;
+  hasUpcomingEventOver(venueId: string, capacity: number): Promise<boolean>;
+  create(input: VenueInput): Promise<Venue>;
+  update(id: string, input: VenueInput): Promise<Venue>;
+  delete(id: string): Promise<Venue>;
 }
