@@ -1,16 +1,16 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Alert, Button, PasswordInput, Stack, Text, TextInput, Title } from "@mantine/core";
-import { IconAlertCircle, IconArrowRight } from "@tabler/icons-react";
+import { PasswordInput, TextInput } from "@mantine/core";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
+import { AuthForm, passwordToggle, tooManyAttempts } from "@/components/AuthForm";
 import { authClient } from "@/lib/authClient";
 import { type LoginInput, loginSchema } from "@/lib/schemas/login";
 
 const failures: Record<number, string> = {
   401: "Email or password is incorrect.",
-  429: "Too many attempts. Wait a few seconds and try again.",
+  429: tooManyAttempts,
 };
 
 export function LoginForm() {
@@ -34,44 +34,30 @@ export function LoginForm() {
   }
 
   return (
-    <form method="post" onSubmit={handleSubmit(signIn)} noValidate>
-      <Stack>
-        <div>
-          <Title order={1} size="h2">
-            Welcome back
-          </Title>
-          <Text c="dimmed">Sign in to access your campus workspace.</Text>
-        </div>
-        {errors.root && (
-          <Alert color="red" role="alert" icon={<IconAlertCircle aria-hidden />}>
-            {errors.root.message}
-          </Alert>
-        )}
-        <TextInput
-          label="Email"
-          type="email"
-          autoComplete="username"
-          placeholder="you@example.com"
-          error={errors.email?.message}
-          {...register("email")}
-        />
-        <PasswordInput
-          label="Password"
-          autoComplete="current-password"
-          visibilityToggleButtonProps={{ "aria-label": "Show password", tabIndex: 0 }}
-          error={errors.password?.message}
-          {...register("password")}
-        />
-        <Button
-          type="submit"
-          color="orange"
-          size="md"
-          rightSection={<IconArrowRight size={18} aria-hidden />}
-          loading={isSubmitting || isSubmitSuccessful}
-        >
-          Sign in
-        </Button>
-      </Stack>
-    </form>
+    <AuthForm
+      title="Welcome back"
+      description="Sign in to access your campus workspace."
+      error={errors.root?.message}
+      submitLabel="Sign in"
+      loading={isSubmitting || isSubmitSuccessful}
+      onSubmit={handleSubmit(signIn)}
+      alternative={{ question: "New to CampusEventHub?", label: "Create an account", href: "/sign-up" }}
+    >
+      <TextInput
+        label="Email"
+        type="email"
+        autoComplete="username"
+        placeholder="you@example.com"
+        error={errors.email?.message}
+        {...register("email")}
+      />
+      <PasswordInput
+        label="Password"
+        autoComplete="current-password"
+        visibilityToggleButtonProps={passwordToggle}
+        error={errors.password?.message}
+        {...register("password")}
+      />
+    </AuthForm>
   );
 }

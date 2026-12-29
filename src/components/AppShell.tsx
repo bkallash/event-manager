@@ -1,18 +1,42 @@
 "use client";
 
-import { AppShell as Shell, Burger, Drawer, Group, Stack, Title, UnstyledButton } from "@mantine/core";
+import {
+  AppShell as Shell,
+  Avatar,
+  Badge,
+  Box,
+  Burger,
+  Drawer,
+  Group,
+  Stack,
+  Text,
+  Title,
+  UnstyledButton,
+} from "@mantine/core";
 import { useDisclosure, useMediaQuery } from "@mantine/hooks";
+import { IconLogout } from "@tabler/icons-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/Logo";
-import { isActive, navigation } from "@/lib/navigation";
+import type { Actor, Role } from "@/core/actor";
+import { authClient } from "@/lib/authClient";
+import { isActive, navigation, navigationFor } from "@/lib/navigation";
+import { notifyError } from "@/lib/notify";
 import classes from "./AppShell.module.css";
 
-function NavLinks({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
+function NavLinks({
+  role,
+  pathname,
+  onNavigate,
+}: {
+  role: Role;
+  pathname: string;
+  onNavigate?: () => void;
+}) {
   return (
     <nav aria-label="Main">
       <Stack gap={4}>
-        {navigation.map(({ label, href, icon: Icon }) => (
+        {navigationFor(role).map(({ label, href, icon: Icon }) => (
           <UnstyledButton
             key={href}
             component={Link}
@@ -32,7 +56,38 @@ function NavLinks({ pathname, onNavigate }: { pathname: string; onNavigate?: () 
   );
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+function UserDetails({ actor }: { actor: Actor }) {
+  return (
+    <Box miw={0}>
+      <Text size="sm" fw={600} truncate>
+        {actor.name}
+      </Text>
+      <Badge variant="light">{actor.role}</Badge>
+    </Box>
+  );
+}
+
+async function signOut() {
+  const { error } = await authClient.signOut().catch(() => ({ error: true }));
+  if (error) {
+    notifyError("Could not sign out. Try again.");
+  } else {
+    window.location.replace("/login");
+  }
+}
+
+function SignOutButton() {
+  return (
+    <UnstyledButton className={classes.link} w="100%" onClick={signOut}>
+      <span className={classes.icon}>
+        <IconLogout size={20} stroke={1.75} aria-hidden />
+      </span>
+      Sign out
+    </UnstyledButton>
+  );
+}
+
+export function AppShell({ actor, children }: { actor: Actor; children: React.ReactNode }) {
   const pathname = usePathname();
   const [opened, { open, close }] = useDisclosure();
   const desktop = useMediaQuery("(min-width: 48em)");
@@ -50,7 +105,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Logo />
         </Group>
         <Shell.Section p="sm" grow style={{ overflowY: "auto" }}>
-          <NavLinks pathname={pathname} />
+          <NavLinks role={actor.role} pathname={pathname} />
+        </Shell.Section>
+        <Shell.Section p="sm" className={classes.footer}>
+          <SignOutButton />
         </Shell.Section>
       </Shell.Navbar>
       <Shell.Header>
@@ -66,6 +124,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Title order={1} size="h3">
             {title}
           </Title>
+          <Group ml="auto" gap="xs" wrap="nowrap" miw={0}>
+            <Avatar name={actor.name} color="orange" variant="filled" aria-hidden />
+            <Box visibleFrom="sm" miw={0} maw={200}>
+              <UserDetails actor={actor} />
+            </Box>
+          </Group>
         </Group>
       </Shell.Header>
       <Drawer
@@ -75,7 +139,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         size={288}
         closeButtonProps={{ "aria-label": "Close navigation" }}
       >
-        <NavLinks pathname={pathname} onNavigate={close} />
+        <Stack>
+          <NavLinks role={actor.role} pathname={pathname} onNavigate={close} />
+          <Stack gap="xs" pt="sm" className={classes.footer}>
+            <UserDetails actor={actor} />
+            <SignOutButton />
+          </Stack>
+        </Stack>
       </Drawer>
       <Shell.Main>{children}</Shell.Main>
     </Shell>

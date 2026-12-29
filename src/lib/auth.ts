@@ -1,11 +1,12 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { admin } from "better-auth/plugins";
 import { createAccessControl } from "better-auth/plugins/access";
 import { adminAc, defaultStatements, userAc } from "better-auth/plugins/admin/access";
 import { getEnv } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
+import { accountSchema } from "@/lib/schemas/signUp";
 
 const ac = createAccessControl(defaultStatements);
 
@@ -30,7 +31,13 @@ export const auth = betterAuth({
   rateLimit: { storage: "database" },
   hooks: {
     before: createAuthMiddleware(async (context) => {
-      if (context.path === "/sign-up/email") delete context.body?.role;
+      if (context.path !== "/sign-up/email") return;
+      const account = accountSchema.safeParse(context.body);
+      if (!account.success) {
+        throw new APIError("BAD_REQUEST", { message: account.error.issues[0].message });
+      }
+      Object.assign(context.body, account.data);
+      delete context.body.role;
     }),
   },
   disabledPaths: Object.values(adminPlugin.endpoints).map((endpoint) => endpoint.path),
