@@ -1,7 +1,12 @@
 import { z } from "zod";
 
 export const accountSchema = z.object({
-  name: z.string().trim().min(1, "Enter your name").max(100, "Use 100 characters or fewer"),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Enter your name")
+    .max(100, "Use 100 characters or fewer")
+    .refine((value) => !value.includes("\0"), "Enter a valid name"),
   email: z.email("Enter a valid email address"),
   password: z
     .string()

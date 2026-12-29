@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { type Actor, type Role, roles } from "@/core/actor";
 import { AppError } from "@/core/errors";
 import { auth } from "@/lib/auth";
@@ -13,6 +14,8 @@ export async function getActor(requestHeaders: Headers): Promise<Actor | undefin
   return { id, name, email, role: role as Role };
 }
 
+export const getCurrentActor = cache(async () => getActor(await headers()));
+
 function isAllowed(actor: Actor, access: Exclude<Access, "public">) {
   return access === "signedIn" || access.includes(actor.role);
 }
@@ -23,7 +26,7 @@ export function assertAccess(actor: Actor | undefined, access: Exclude<Access, "
 }
 
 export async function requireRole(...allowed: Role[]) {
-  const actor = await getActor(await headers());
+  const actor = await getCurrentActor();
   if (!actor) redirect("/login");
   if (!isAllowed(actor, allowed)) redirect("/dashboard");
   return actor;

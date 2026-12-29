@@ -5,26 +5,26 @@ import "@mantine/notifications/styles.css";
 import "./globals.css";
 
 import type { Metadata } from "next";
-import { ColorSchemeScript, MantineProvider, mantineHtmlProps } from "@mantine/core";
+import { mantineHtmlProps } from "@mantine/core";
 import { Notifications } from "@mantine/notifications";
-import { theme } from "@/lib/theme";
+import { ThemeProvider } from "@/components/ThemeProvider";
+import { getPreferences } from "@/lib/getPreferences";
 
 export const metadata: Metadata = {
   title: { default: "CampusEventHub", template: "%s | CampusEventHub" },
   description: "Plan campus events, book venues and manage registrations.",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const { theme: scheme } = await getPreferences();
+
   return (
-    <html lang="en" {...mantineHtmlProps}>
-      <head>
-        <ColorSchemeScript defaultColorScheme="light" />
-      </head>
+    <html lang="en" {...mantineHtmlProps} data-mantine-color-scheme={scheme}>
       <body>
-        <MantineProvider theme={theme} defaultColorScheme="light">
+        <ThemeProvider scheme={scheme}>
           <Notifications />
           {children}
-        </MantineProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

@@ -90,12 +90,20 @@ describe("auth routes", () => {
     expect(await roleOf(actor.id)).toBe("admin");
   });
 
-  it("does not let a user change their own role", async () => {
-    const { actor, cookie } = await createActor("attendee");
+  it.each(["update-user", "change-email", "delete-user"])(
+    "does not serve /%s, so a user cannot change their own role or bypass the audit",
+    async (name) => {
+      const { actor, cookie } = await createActor("attendee");
+      const body = { role: "admin", name: "Changed", newEmail: "changed@example.com", password };
 
-    expect((await authPost("/update-user", { role: "admin" }, cookie)).status).toBe(400);
-    expect(await roleOf(actor.id)).toBe("attendee");
-  });
+      expect((await authPost(`/${name}`, body, cookie)).status).toBe(404);
+      expect(await prisma.user.findUniqueOrThrow({ where: { id: actor.id } })).toMatchObject({
+        role: "attendee",
+        name: actor.name,
+        email: actor.email,
+      });
+    },
+  );
 
   it("creates an attendee when sign-up asks for admin", async () => {
     const response = await authPost("/sign-up/email", {

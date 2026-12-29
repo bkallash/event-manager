@@ -1,12 +1,11 @@
 import { Stack, Text } from "@mantine/core";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/Logo";
-import { getActor } from "@/lib/session";
+import { getCurrentActor } from "@/lib/session";
 import classes from "./layout.module.css";
 
 export default async function AuthLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  if (await getActor(await headers())) redirect("/dashboard");
+  if (await getCurrentActor()) redirect("/dashboard");
   return (
     <div className={classes.page}>
       <div className={classes.split}>

@@ -40,6 +40,12 @@ export const auth = betterAuth({
       delete context.body.role;
     }),
   },
-  disabledPaths: Object.values(adminPlugin.endpoints).map((endpoint) => endpoint.path),
+  disabledPaths: [
+    ...Object.values(adminPlugin.endpoints).map((endpoint) => endpoint.path),
+    "/update-user",
+    "/change-email",
+    "/delete-user",
+    "/delete-user/callback",
+  ],
   plugins: [adminPlugin],
 });
