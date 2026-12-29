@@ -30,6 +30,16 @@ describe("list query", () => {
     expect(parsePageParams(venueListSchema, params)).toEqual(defaults);
   });
 
+  it.each([
+    [{}, 25],
+    [{ pageSize: "50" }, 50],
+    [{ pageSize: "10" }, 10],
+    [{ pageSize: "20" }, 25],
+    [{ page: "x" }, 25],
+  ])("uses the saved page size for %o unless the URL sets a valid one", (params, pageSize) => {
+    expect(parsePageParams(venueListSchema, params, { pageSize: 25 }).pageSize).toBe(pageSize);
+  });
+
   it("keeps the valid parameters next to invalid ones", () => {
     expect(parsePageParams(venueListSchema, { q: "hall", page: "x", sort: ["name", "capacity"] })).toEqual({
       ...defaults,

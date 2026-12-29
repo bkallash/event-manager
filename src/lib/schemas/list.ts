@@ -25,11 +25,13 @@ export function listSchema<const Sort extends string, Filters extends z.ZodRawSh
 export function parsePageParams<Schema extends z.ZodType>(
   schema: Schema,
   params: Record<string, string | string[] | undefined>,
+  defaults: { pageSize?: number } = {},
 ): z.output<Schema> {
-  const result = schema.safeParse(params);
+  const result = schema.safeParse({ ...defaults, ...params });
   if (result.success) return result.data;
   const invalid = new Set(result.error.issues.map((issue) => issue.path[0]));
-  return schema.parse(Object.fromEntries(Object.entries(params).filter(([key]) => !invalid.has(key))));
+  const valid = Object.fromEntries(Object.entries(params).filter(([key]) => !invalid.has(key)));
+  return schema.parse({ ...defaults, ...valid });
 }
 
 export type ListResult<Item> = { items: Item[]; total: number };
