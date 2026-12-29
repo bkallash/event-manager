@@ -109,6 +109,17 @@ describe("auth routes", () => {
     expect(await roleOf(user.id)).toBe("attendee");
   });
 
+  it.each([
+    { name: "  " },
+    { password: "short" },
+    { password: "p".repeat(129) },
+  ])("rejects a sign-up with %o", async (invalid) => {
+    const body = { name: "Visitor", email: "visitor@example.com", password, ...invalid };
+
+    expect((await authPost("/sign-up/email", body)).status).toBe(400);
+    expect(await prisma.user.count()).toBe(0);
+  });
+
   it("answers a wrong password and an unknown email identically", async () => {
     const { actor } = await createActor();
 
