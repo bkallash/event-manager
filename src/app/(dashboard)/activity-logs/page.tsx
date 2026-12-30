@@ -1,10 +1,19 @@
 import type { Metadata } from "next";
-import { ModulePlaceholder } from "@/components/ModulePlaceholder";
+import { auditService } from "@/core/container";
+import { activityLogListSchema } from "@/lib/schemas/activityLog";
+import { parsePageParams } from "@/lib/schemas/list";
 import { requireRole } from "@/lib/session";
+import { ActivityLogList } from "./ActivityLogList";
 
 export const metadata: Metadata = { title: "Activity Logs" };
 
-export default async function ActivityLogsPage() {
+const dateTime = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "medium", timeZone: "Asia/Gaza" });
+
+export default async function ActivityLogsPage({ searchParams }: PageProps<"/activity-logs">) {
   await requireRole("admin");
-  return <ModulePlaceholder />;
+  const query = parsePageParams(activityLogListSchema, await searchParams);
+  const [{ items, total }, values] = await Promise.all([auditService.list(query), auditService.filterValues()]);
+  const rows = items.map((entry) => ({ ...entry, time: dateTime.format(entry.timestamp) }));
+
+  return <ActivityLogList rows={rows} total={total} query={query} {...values} />;
 }
