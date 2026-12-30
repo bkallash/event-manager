@@ -7,4 +7,8 @@ export class VenueService {
   list(query: VenueListQuery) {
     return this.venues.list(query);
   }
+
+  options() {
+    return this.venues.options();
+  }
 }

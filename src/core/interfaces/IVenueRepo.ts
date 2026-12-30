@@ -12,6 +12,9 @@ export type Venue = {
   isOutdoor: boolean;
 };
 
+export type VenueOption = Pick<Venue, "id" | "name" | "capacity" | "hourlyRate">;
+
 export interface IVenueRepo {
   list(query: VenueListQuery): Promise<ListResult<Venue>>;
+  options(): Promise<VenueOption[]>;
 }

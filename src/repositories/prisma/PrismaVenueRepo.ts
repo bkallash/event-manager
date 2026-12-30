@@ -20,4 +20,12 @@ export class PrismaVenueRepo implements IVenueRepo {
     ]);
     return { items: rows.map((row) => ({ ...row, hourlyRate: row.hourlyRate.toFixed(2) })), total };
   }
+
+  async options() {
+    const rows = await prisma.venue.findMany({
+      select: { id: true, name: true, capacity: true, hourlyRate: true },
+      orderBy: [{ name: "asc" }, { id: "asc" }],
+    });
+    return rows.map((row) => ({ ...row, hourlyRate: row.hourlyRate.toFixed(2) }));
+  }
 }
