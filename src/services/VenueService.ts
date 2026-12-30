@@ -14,6 +14,10 @@ export class VenueService {
     return this.venues.list(query);
   }
 
+  options() {
+    return this.venues.options();
+  }
+
   async create(input: VenueInput, actor: Actor) {
     const venue = await this.venues.create(input);
     await this.record("CREATE", venue, actor);

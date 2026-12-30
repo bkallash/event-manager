@@ -65,4 +65,12 @@ export class PrismaVenueRepo implements IVenueRepo {
   delete(id: string) {
     return write(prisma.venue.delete({ where: { id } }));
   }
+
+  async options() {
+    const rows = await prisma.venue.findMany({
+      select: { id: true, name: true, capacity: true, hourlyRate: true },
+      orderBy: [{ name: "asc" }, { id: "asc" }],
+    });
+    return rows.map((row) => ({ ...row, hourlyRate: row.hourlyRate.toFixed(2) }));
+  }
 }
