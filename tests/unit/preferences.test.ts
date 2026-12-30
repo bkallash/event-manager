@@ -9,7 +9,7 @@ describe("PreferencesService", () => {
     };
     const service = new PreferencesService(
       { find: fail, save: fail, alertsEnabled: fail },
-      { record: async () => {} },
+      { record: async () => {}, list: vi.fn(), filterValues: vi.fn() },
     );
 
     expect(await service.get("usr_1")).toEqual({ theme: "light", pageSize: 10, emailAlerts: true });
