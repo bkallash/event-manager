@@ -1,4 +1,5 @@
 import type { EmailMessage } from "@/core/interfaces/IEmailService";
+import { formatGaza } from "@/lib/gazaTime";
 
 type RegistrationEmail = {
   to: string;
@@ -6,12 +7,6 @@ type RegistrationEmail = {
   eventTitle: string;
   startAt: Date;
 };
-
-const dateFormat = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "full",
-  timeStyle: "short",
-  timeZone: "Asia/Gaza",
-});
 
 const entities: Record<string, string> = {
   "&": "&amp;",
@@ -34,7 +29,7 @@ function compose(
     `Hello ${name},`,
     sentence,
     `Event: ${eventTitle}`,
-    `Starts: ${dateFormat.format(startAt)} (Gaza time)`,
+    `Starts: ${formatGaza(startAt)} (Gaza time)`,
   ];
   return {
     to,
