@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { ModulePlaceholder } from "@/components/ModulePlaceholder";
+import { venueService } from "@/core/container";
 import { requireRole } from "@/lib/session";
+import { BudgetEstimator } from "./BudgetEstimator";
 
 export const metadata: Metadata = { title: "Budget Estimator" };
 
 export default async function BudgetEstimatorPage() {
   await requireRole("organizer", "admin");
-  return <ModulePlaceholder />;
+  return <BudgetEstimator venues={await venueService.options()} />;
 }
