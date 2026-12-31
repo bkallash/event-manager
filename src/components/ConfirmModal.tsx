@@ -25,7 +25,9 @@ export function ConfirmModal({ opened, title, message, confirmLabel, color = "re
       withCloseButton={!loading}
       closeButtonProps={{ "aria-label": "Close" }}
     >
-      <Text size="sm">{message}</Text>
+      <Text size="sm" component="div">
+        {message}
+      </Text>
       <Group justify="flex-end" mt="lg">
         <Button variant="default" onClick={onClose} disabled={loading} data-autofocus>
           Cancel
