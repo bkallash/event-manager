@@ -1,7 +1,11 @@
+import type { Actor } from "@/core/actor";
 import { AppError } from "@/core/errors";
-import type { IEventRepo, NewEvent } from "@/core/interfaces/IEventRepo";
+import type { EventChanges, EventRecord, IEventRepo, NewEvent } from "@/core/interfaces/IEventRepo";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import type { EventListQuery } from "@/lib/schemas/event";
+import { containsText } from "@/repositories/prisma/containsText";
+import { lockEvent } from "@/repositories/prisma/lockEvent";
 
 const DEADLOCK_ATTEMPTS = 5;
 
@@ -16,14 +20,77 @@ function toAppError(error: unknown) {
 const isWriteConflict = (error: unknown) =>
   error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034";
 
+async function retried<Result>(write: () => Promise<Result>) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await write();
+    } catch (error) {
+      if (!isWriteConflict(error) || attempt === DEADLOCK_ATTEMPTS) throw toAppError(error);
+    }
+  }
+}
+
+const notFound = () => new AppError("NOT_FOUND", "Event not found");
+
+const visibleTo = ({ id, role }: Actor): Prisma.EventWhereInput => {
+  if (role === "admin") return {};
+  const published = { status: "PUBLISHED" as const };
+  return role === "organizer" ? { OR: [published, { organizerId: id }] } : published;
+};
+
+const confirmedCount = { select: { registrations: { where: { status: "CONFIRMED" as const } } } };
+
 export class PrismaEventRepo implements IEventRepo {
-  async create(event: NewEvent) {
-    for (let attempt = 1; ; attempt++) {
-      try {
-        return await prisma.event.create({ data: event });
-      } catch (error) {
-        if (!isWriteConflict(error) || attempt === DEADLOCK_ATTEMPTS) throw toAppError(error);
-      }
+  async list({ q, category, status, sort, order, page, pageSize }: EventListQuery, actor: Actor) {
+    const where = { AND: [visibleTo(actor)], title: containsText(q), category, status };
+    const [rows, total] = await Promise.all([
+      prisma.event.findMany({
+        where,
+        include: { venue: { select: { name: true } }, _count: confirmedCount },
+        omit: { description: true, venueId: true },
+        orderBy: [{ [sort]: order }, { id: "asc" }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      prisma.event.count({ where }),
+    ]);
+    const items = rows.map(({ venue, _count, ...event }) => ({
+      ...event,
+      venueName: venue.name,
+      confirmed: _count.registrations,
+    }));
+    return { items, total };
+  }
+
+  findById(id: string) {
+    return prisma.event.findUnique({ where: { id } });
+  }
+
+  create(event: NewEvent) {
+    return retried(() => prisma.event.create({ data: event }));
+  }
+
+  update(id: string, change: (current: EventRecord & { confirmed: number }) => EventChanges) {
+    return retried(() =>
+      prisma.$transaction(async (tx) => {
+        await lockEvent(tx, id);
+        const row = await tx.event.findUnique({ where: { id }, include: { _count: confirmedCount } });
+        if (!row) throw notFound();
+        const { _count, ...before } = row;
+        const data = change({ ...before, confirmed: _count.registrations });
+        return { before, event: await tx.event.update({ where: { id }, data }) };
+      }),
+    );
+  }
+
+  async delete(id: string) {
+    try {
+      return await prisma.event.delete({ where: { id } });
+    } catch (error) {
+      if (!(error instanceof Prisma.PrismaClientKnownRequestError)) throw error;
+      if (error.code === "P2025") throw notFound();
+      if (error.code !== "P2003") throw error;
+      throw new AppError("CONFLICT", "This event has registrations, so it cannot be deleted. Cancel it instead.");
     }
   }
 }
