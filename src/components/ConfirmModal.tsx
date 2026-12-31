@@ -7,13 +7,14 @@ type Props = {
   title: string;
   message: React.ReactNode;
   confirmLabel: string;
+  cancelLabel?: string;
   color?: string;
   loading: boolean;
   onConfirm: () => void;
   onClose: () => void;
 };
 
-export function ConfirmModal({ opened, title, message, confirmLabel, color = "red", loading, onConfirm, onClose }: Props) {
+export function ConfirmModal({ opened, title, message, confirmLabel, cancelLabel = "Cancel", color = "red", loading, onConfirm, onClose }: Props) {
   return (
     <Modal
       opened={opened}
@@ -30,7 +31,7 @@ export function ConfirmModal({ opened, title, message, confirmLabel, color = "re
       </Text>
       <Group justify="flex-end" mt="lg">
         <Button variant="default" onClick={onClose} disabled={loading} data-autofocus>
-          Cancel
+          {cancelLabel}
         </Button>
         <Button color={color} onClick={onConfirm} loading={loading}>
           {confirmLabel}

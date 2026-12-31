@@ -5,16 +5,24 @@ import { Button, Card, Group, NativeSelect, SimpleGrid, Stack, Textarea, TextInp
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import type { VenueOption } from "@/core/interfaces/IVenueRepo";
-import { EVENT_CATEGORIES, eventFormSchema, type EventFormValues, type EventInput } from "@/lib/schemas/event";
+import {
+  EVENT_CATEGORIES,
+  eventEditFormSchema,
+  eventFormSchema,
+  type EventFormValues,
+  type EventInput,
+} from "@/lib/schemas/event";
 import { showFormError } from "@/lib/showFormError";
 
 type Props = {
   venues: VenueOption[];
   defaultValues?: EventFormValues;
+  editing?: boolean;
   onSave: (event: EventInput) => Promise<void>;
 };
 
-export function EventForm({ venues, defaultValues, onSave }: Props) {
+export function EventForm({ venues, defaultValues, editing, onSave }: Props) {
+  const published = editing && defaultValues?.status === "PUBLISHED";
   const {
     register,
     handleSubmit,
@@ -22,7 +30,7 @@ export function EventForm({ venues, defaultValues, onSave }: Props) {
     setValue,
     formState: { errors, isSubmitting },
   } = useForm<EventFormValues, unknown, EventInput>({
-    resolver: zodResolver(eventFormSchema),
+    resolver: zodResolver(editing ? eventEditFormSchema : eventFormSchema),
     defaultValues: defaultValues ?? { status: "DRAFT" },
   });
   const [saved, setSaved] = useState(false);
@@ -93,11 +101,13 @@ export function EventForm({ venues, defaultValues, onSave }: Props) {
             />
           </SimpleGrid>
           <Group justify="flex-end">
-            <Button type="submit" variant="default" disabled={busy} onClick={() => setValue("status", "DRAFT")}>
-              Save as draft
-            </Button>
+            {!published && (
+              <Button type="submit" variant="default" disabled={busy} onClick={() => setValue("status", "DRAFT")}>
+                Save as draft
+              </Button>
+            )}
             <Button type="submit" color="orange" disabled={busy} onClick={() => setValue("status", "PUBLISHED")}>
-              Publish
+              {published ? "Save changes" : "Publish"}
             </Button>
           </Group>
         </Stack>
