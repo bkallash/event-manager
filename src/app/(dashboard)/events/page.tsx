@@ -1,22 +1,18 @@
-import { Group, Stack } from "@mantine/core";
 import type { Metadata } from "next";
-import { ModulePlaceholder } from "@/components/ModulePlaceholder";
+import { eventService } from "@/core/container";
+import { getPreferences } from "@/lib/getPreferences";
+import { eventListSchema } from "@/lib/schemas/event";
+import { parsePageParams } from "@/lib/schemas/list";
 import { requireSession } from "@/lib/session";
-import { NewEventButton } from "./NewEventButton";
+import { EventList } from "./EventList";
 
 export const metadata: Metadata = { title: "Events" };
 
-export default async function EventsPage() {
-  const { role } = await requireSession();
+export default async function EventsPage({ searchParams }: PageProps<"/events">) {
+  const actor = await requireSession();
+  const { pageSize } = await getPreferences();
+  const query = parsePageParams(eventListSchema, await searchParams, { pageSize });
+  const result = await eventService.list(query, actor);
 
-  return (
-    <Stack>
-      {role !== "attendee" && (
-        <Group justify="flex-end">
-          <NewEventButton />
-        </Group>
-      )}
-      <ModulePlaceholder />
-    </Stack>
-  );
+  return <EventList {...result} query={query} role={actor.role} />;
 }
