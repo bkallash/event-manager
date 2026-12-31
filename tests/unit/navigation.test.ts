@@ -16,7 +16,7 @@ const everyone = ["Dashboard", "Events", "Venues", "Registrations"];
 test.each([
   ["attendee", [...everyone, "Profile"]],
   ["organizer", [...everyone, "Budget Estimator", "Profile"]],
-  ["admin", [...everyone, "Budget Estimator", "Activity Logs", "Profile"]],
+  ["admin", [...everyone, "Users", "Budget Estimator", "Activity Logs", "Profile"]],
 ] as const)("shows an %s only the modules they can open", (role, labels) => {
   expect(navigationFor(role).map(({ label }) => label)).toEqual(labels);
 });
