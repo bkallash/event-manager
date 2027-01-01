@@ -1,10 +1,13 @@
 import type { Actor } from "@/core/actor";
 import { AppError } from "@/core/errors";
 import type { IAuditRepo } from "@/core/interfaces/IAuditRepo";
-import type { EventRecord, IEventRepo } from "@/core/interfaces/IEventRepo";
+import type { EventDetails, EventRecord, IEventRepo } from "@/core/interfaces/IEventRepo";
 import type { IVenueRepo } from "@/core/interfaces/IVenueRepo";
+import type { Forecast, IWeatherService } from "@/core/interfaces/IWeatherService";
 import { toGazaInput } from "@/lib/gazaTime";
 import type { EventInput, EventListQuery } from "@/lib/schemas/event";
+import { idSchema } from "@/lib/schemas/registration";
+import { closedReason } from "@/services/RegistrationService";
 
 const invalid = (path: string, message: string) =>
   new AppError("VALIDATION", "Invalid input", [{ path, message }]);
@@ -24,6 +27,7 @@ export class EventService {
     private readonly events: IEventRepo,
     private readonly venues: IVenueRepo,
     private readonly audit: IAuditRepo,
+    private readonly weather: IWeatherService,
   ) {}
 
   async list(query: EventListQuery, actor: Actor) {
@@ -94,6 +98,23 @@ export class EventService {
     if (!event) throw new AppError("NOT_FOUND", "Event not found");
     if (!canManage(event, actor)) throw new AppError("FORBIDDEN", "You can only manage your own events");
     return event;
+  }
+
+  async details(id: string, actor: Actor) {
+    if (!idSchema.safeParse(id).success) return null;
+    const event = await this.events.details(id, actor.id);
+    if (!event) return null;
+    const visible =
+      actor.role === "admin" ||
+      event.status === "PUBLISHED" ||
+      (actor.role === "organizer" && event.organizerId === actor.id) ||
+      (event.status === "CANCELLED" && event.registration !== null);
+    return visible ? { ...event, closedReason: closedReason(event) } : null;
+  }
+
+  async forecast({ status, startAt, endAt, venue }: EventDetails): Promise<Forecast> {
+    if (status === "CANCELLED" || endAt < new Date()) return { status: "past" };
+    return this.weather.getForecast({ lat: venue.lat, lng: venue.lng, date: startAt });
   }
 
   private async assertFitsVenue({ venueId, capacity }: EventInput) {

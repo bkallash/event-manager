@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import type { EventListQuery } from "@/lib/schemas/event";
 import { containsText } from "@/repositories/prisma/containsText";
 import { lockEvent } from "@/repositories/prisma/lockEvent";
+import { seatCounts } from "@/repositories/prisma/PrismaRegistrationRepo";
 
 const DEADLOCK_ATTEMPTS = 5;
 
@@ -39,6 +40,17 @@ const visibleTo = ({ id, role }: Actor): Prisma.EventWhereInput => {
 };
 
 const confirmedCount = { select: { registrations: { where: { status: "CONFIRMED" as const } } } };
+
+async function ownRegistration(eventId: string, userId: string) {
+  const found = await prisma.registration.findUnique({ where: { eventId_userId: { eventId, userId } } });
+  if (!found) return null;
+  const { id, status, queuedAt } = found;
+  if (status !== "WAITLISTED") return { status, position: null };
+  const position = await prisma.registration.count({
+    where: { eventId, status, OR: [{ queuedAt: { lt: queuedAt } }, { queuedAt, id: { lte: id } }] },
+  });
+  return { status, position };
+}
 
 export class PrismaEventRepo implements IEventRepo {
   async list({ q, category, status, sort, order, page, pageSize }: EventListQuery, actor: Actor) {
@@ -92,5 +104,23 @@ export class PrismaEventRepo implements IEventRepo {
       if (error.code !== "P2003") throw error;
       throw new AppError("CONFLICT", "This event has registrations, so it cannot be deleted. Cancel it instead.");
     }
+  }
+
+  async details(id: string, userId: string) {
+    const found = await prisma.event.findUnique({
+      where: { id },
+      include: {
+        venue: { select: { name: true, location: true, lat: true, lng: true } },
+        organizer: { select: { name: true } },
+      },
+    });
+    if (!found) return null;
+    const { organizer, ...event } = found;
+    return {
+      ...event,
+      organizerName: organizer.name,
+      ...(await seatCounts(prisma, id)),
+      registration: await ownRegistration(id, userId),
+    };
   }
 }

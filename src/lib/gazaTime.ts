@@ -8,6 +8,8 @@ export const toGazaInput = (instant: Date) => wallFormat.format(instant).replace
 
 export const formatGaza = (instant: Date) => displayFormat.format(instant);
 
+export const formatGazaRange = (start: Date, end: Date) => displayFormat.formatRange(start, end);
+
 export function fromGazaInput(value: string) {
   const wall = Date.parse(`${value}Z`);
   if (Number.isNaN(wall)) return undefined;
