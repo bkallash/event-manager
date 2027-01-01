@@ -7,6 +7,9 @@ export type EventRecord = Omit<NewEvent, "status"> & {
   status: "DRAFT" | "PUBLISHED" | "CANCELLED";
 };
 
+export type EventOption = Pick<EventRecord, "id" | "title">;
+
 export interface IEventRepo {
   create(event: NewEvent): Promise<EventRecord>;
+  options(organizerId?: string): Promise<EventOption[]>;
 }
