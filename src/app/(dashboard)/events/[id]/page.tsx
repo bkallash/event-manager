@@ -28,6 +28,7 @@ import { eventService } from "@/core/container";
 import type { EventDetails } from "@/core/interfaces/IEventRepo";
 import { formatGazaRange } from "@/lib/gazaTime";
 import { requireSession } from "@/lib/session";
+import { CancelButton } from "./CancelButton";
 import { RegisterButton } from "./RegisterButton";
 
 export const metadata: Metadata = { title: "Event details" };
@@ -72,7 +73,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
   const event = await eventService.details((await params).id, actor);
   if (!event) notFound();
 
-  const { venue, capacity, confirmed, waiting, registration, closedReason } = event;
+  const { venue, capacity, confirmed, waiting, registration, closedReason, canCancel } = event;
   const registered = registration !== null && registration.status !== "CANCELLED";
   const full = confirmed >= capacity || waiting > 0;
 
@@ -137,6 +138,12 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
                   {full && <Text size="sm">No free seat right now. You can join the waitlist.</Text>}
                   <RegisterButton eventId={event.id} label={full ? "Join the waitlist" : "Register"} />
                 </>
+              )}
+              {canCancel && registration && (
+                <CancelButton
+                  registrationId={registration.id}
+                  freesSeat={!closedReason && registration.status === "CONFIRMED"}
+                />
               )}
             </Stack>
           </Card>
