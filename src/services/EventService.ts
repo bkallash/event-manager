@@ -109,7 +109,10 @@ export class EventService {
       event.status === "PUBLISHED" ||
       (actor.role === "organizer" && event.organizerId === actor.id) ||
       (event.status === "CANCELLED" && event.registration !== null);
-    return visible ? { ...event, closedReason: closedReason(event) } : null;
+    if (!visible) return null;
+    const registered = event.registration !== null && event.registration.status !== "CANCELLED";
+    const canCancel = registered && event.startAt > new Date();
+    return { ...event, closedReason: closedReason(event), canCancel };
   }
 
   async forecast({ status, startAt, endAt, venue }: EventDetails): Promise<Forecast> {

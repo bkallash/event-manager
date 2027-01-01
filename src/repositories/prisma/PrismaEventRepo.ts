@@ -45,11 +45,11 @@ async function ownRegistration(eventId: string, userId: string) {
   const found = await prisma.registration.findUnique({ where: { eventId_userId: { eventId, userId } } });
   if (!found) return null;
   const { id, status, queuedAt } = found;
-  if (status !== "WAITLISTED") return { status, position: null };
+  if (status !== "WAITLISTED") return { id, status, position: null };
   const position = await prisma.registration.count({
     where: { eventId, status, OR: [{ queuedAt: { lt: queuedAt } }, { queuedAt, id: { lte: id } }] },
   });
-  return { status, position };
+  return { id, status, position };
 }
 
 export class PrismaEventRepo implements IEventRepo {

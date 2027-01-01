@@ -7,3 +7,5 @@ export const idSchema = z
   .refine((value) => !value.includes("\0"), "Remove unsupported characters");
 
 export const registrationSchema = z.object({ eventId: idSchema });
+
+export const registrationChangeSchema = z.object({ status: z.literal("CANCELLED") });

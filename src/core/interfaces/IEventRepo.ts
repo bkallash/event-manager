@@ -22,7 +22,7 @@ export type EventDetails = EventRecord & {
   organizerName: string;
   confirmed: number;
   waiting: number;
-  registration: { status: RegistrationStatus; position: number | null } | null;
+  registration: { id: string; status: RegistrationStatus; position: number | null } | null;
 };
 
 export interface IEventRepo {

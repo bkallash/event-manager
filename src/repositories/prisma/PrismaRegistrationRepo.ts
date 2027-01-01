@@ -20,6 +20,10 @@ async function nextQueueTime(tx: Prisma.TransactionClient, eventId: string) {
 }
 
 export class PrismaRegistrationRepo implements IRegistrationRepo {
+  findById(id: string) {
+    return prisma.registration.findUnique({ where: { id }, select: { eventId: true, userId: true } });
+  }
+
   inEvent<Result>(eventId: string, work: (seats: Seats) => Promise<Result>) {
     return prisma.$transaction(
       async (tx) => {
@@ -41,6 +45,15 @@ export class PrismaRegistrationRepo implements IRegistrationRepo {
               update: queued,
             });
           },
+          setStatus: async (id, status) => {
+            await tx.registration.update({ where: { id }, data: { status } });
+          },
+          nextWaiting: () =>
+            tx.registration.findFirst({
+              where: { eventId, status: "WAITLISTED" },
+              orderBy: [{ queuedAt: "asc" }, { id: "asc" }],
+              include: { user: { select: { name: true, email: true } } },
+            }),
         });
       },
       { maxWait: QUEUE_TIMEOUT_MS, timeout: QUEUE_TIMEOUT_MS },

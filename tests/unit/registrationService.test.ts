@@ -25,8 +25,10 @@ function setup(alertsEnabled: IPreferencesRepo["alertsEnabled"] = async (ids) =>
       saved.push(status);
       return { id: "r1", userId, status, queuedAt: new Date() };
     },
+    setStatus: async () => {},
+    nextWaiting: async () => null,
   };
-  const registrations: IRegistrationRepo = { inEvent: (_id, work) => work(seats) };
+  const registrations: IRegistrationRepo = { findById: async () => null, inEvent: (_id, work) => work(seats) };
   const audit = { record: vi.fn(async () => {}) };
   const email = { send: vi.fn(async () => {}) };
   const service = new RegistrationService(
