@@ -13,7 +13,7 @@ function Row({ label, value, color }: { label: string; value: string; color?: st
   );
 }
 
-export function BudgetResults({ estimate }: { estimate?: { result: BudgetResult; capacity: number } }) {
+export function BudgetResults({ estimate }: { estimate?: { result: BudgetResult; capacity?: number } }) {
   if (!estimate) return <Text c="dimmed">Enter the event details, then select Calculate.</Text>;
 
   const { result, capacity } = estimate;
@@ -22,7 +22,8 @@ export function BudgetResults({ estimate }: { estimate?: { result: BudgetResult;
   const warning =
     breakEvenCount === null
       ? "Cannot break even at this price"
-      : breakEvenCount > capacity && `Break-even needs ${breakEvenCount} attendees, but the venue holds ${capacity}`;
+      : capacity !== undefined &&
+        breakEvenCount > capacity && `Break-even needs ${breakEvenCount} attendees, but the venue holds ${capacity}`;
 
   return (
     <>

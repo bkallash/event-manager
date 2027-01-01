@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, Card, NativeSelect, SimpleGrid, Stack, TextInput, Title } from "@mantine/core";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
+import type { EventOption } from "@/core/interfaces/IEventRepo";
 import type { VenueOption } from "@/core/interfaces/IVenueRepo";
 import { callApi } from "@/lib/callApi";
 import {
@@ -15,13 +16,14 @@ import {
 } from "@/lib/schemas/budget";
 import { showFormError } from "@/lib/showFormError";
 import { BudgetResults } from "./BudgetResults";
+import { SaveQuotation } from "./SaveQuotation";
 
 const tiers = Object.entries(CATERING_RATES).map(([value, rate]) => ({
   value,
   label: `${value[0]}${value.slice(1).toLowerCase()} ($${rate} per person)`,
 }));
 
-export function BudgetEstimator({ venues }: { venues: VenueOption[] }) {
+export function BudgetEstimator({ venues, events }: { venues: VenueOption[]; events: EventOption[] }) {
   const {
     register,
     handleSubmit,
@@ -32,14 +34,14 @@ export function BudgetEstimator({ venues }: { venues: VenueOption[] }) {
     resolver: zodResolver(budgetFormSchema),
     defaultValues: { venueId: "", cateringTier: "NONE", discountRate: "0", targetMargin: "20", ticketPrice: "" },
   });
-  const [estimate, setEstimate] = useState<{ result: BudgetResult; capacity: number }>();
+  const [estimate, setEstimate] = useState<{ input: BudgetInput; result: BudgetResult; capacity: number }>();
   const venueId = useWatch({ control, name: "venueId" });
   const venue = venues.find(({ id }) => id === venueId);
 
   async function calculate(input: BudgetInput) {
     try {
       const result = await callApi<BudgetResult>("POST", "/api/budget/estimate", input);
-      setEstimate({ result, capacity: venues.find(({ id }) => id === input.venueId)!.capacity });
+      setEstimate({ input, result, capacity: venues.find(({ id }) => id === input.venueId)!.capacity });
     } catch (error) {
       showFormError(error, setError);
     }
@@ -98,6 +100,7 @@ export function BudgetEstimator({ venues }: { venues: VenueOption[] }) {
             Estimate
           </Title>
           <BudgetResults estimate={estimate} />
+          {estimate && <SaveQuotation input={estimate.input} events={events} />}
         </Stack>
       </Card>
     </SimpleGrid>
