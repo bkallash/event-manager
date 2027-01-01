@@ -25,6 +25,8 @@ export type EventDetails = EventRecord & {
   registration: { status: RegistrationStatus; position: number | null } | null;
 };
 
+export type EventOption = Pick<EventRecord, "id" | "title">;
+
 export interface IEventRepo {
   list(query: EventListQuery, actor: Actor): Promise<ListResult<EventSummary>>;
   findById(id: string): Promise<EventRecord | null>;
@@ -35,4 +37,5 @@ export interface IEventRepo {
   ): Promise<{ before: EventRecord; event: EventRecord }>;
   delete(id: string): Promise<EventRecord>;
   details(id: string, userId: string): Promise<EventDetails | null>;
+  options(organizerId?: string): Promise<EventOption[]>;
 }

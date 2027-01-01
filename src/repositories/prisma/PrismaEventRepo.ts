@@ -123,4 +123,12 @@ export class PrismaEventRepo implements IEventRepo {
       registration: await ownRegistration(id, userId),
     };
   }
+
+  options(organizerId?: string) {
+    return prisma.event.findMany({
+      where: { organizerId, status: { not: "CANCELLED" } },
+      select: { id: true, title: true },
+      orderBy: [{ title: "asc" }, { id: "asc" }],
+    });
+  }
 }

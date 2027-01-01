@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { listSchema } from "@/lib/schemas/list";
 
 export const CATERING_RATES = { NONE: 0, BASIC: 3, STANDARD: 5, PREMIUM: 10 } as const;
 
@@ -33,6 +34,17 @@ export const budgetSchema = z.object({
   targetMargin: decimal(4, 4, "Enter 0 or more, up to 4 digits and 4 decimals").default("0.20"),
   ticketPrice: price.optional(),
 });
+
+export const estimateSchema = budgetSchema.extend({
+  save: z.boolean().default(false),
+  eventId: z.string().max(50).optional(),
+});
+
+export const quotationListSchema = listSchema(["createdAt", "totalCost", "projectedProfit"], {
+  order: z.enum(["asc", "desc"]).default("desc"),
+}).omit({ q: true });
+
+export type QuotationListQuery = z.output<typeof quotationListSchema>;
 
 const percent = z
   .string()

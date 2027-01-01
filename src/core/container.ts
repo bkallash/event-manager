@@ -6,6 +6,7 @@ import { MongoHealthRepo } from "@/repositories/mongo/MongoHealthRepo";
 import { MongoPreferencesRepo } from "@/repositories/mongo/MongoPreferencesRepo";
 import { PrismaEventRepo } from "@/repositories/prisma/PrismaEventRepo";
 import { PrismaHealthRepo } from "@/repositories/prisma/PrismaHealthRepo";
+import { PrismaQuotationRepo } from "@/repositories/prisma/PrismaQuotationRepo";
 import { PrismaRegistrationRepo } from "@/repositories/prisma/PrismaRegistrationRepo";
 import { PrismaUserRepo } from "@/repositories/prisma/PrismaUserRepo";
 import { PrismaVenueRepo } from "@/repositories/prisma/PrismaVenueRepo";
@@ -23,6 +24,7 @@ const preferences = new MongoPreferencesRepo();
 const audit = new MongoAuditRepo();
 const users = new PrismaUserRepo();
 const venues = new PrismaVenueRepo();
+const events = new PrismaEventRepo();
 
 export const healthService = new HealthService(new PrismaHealthRepo(), new MongoHealthRepo());
 export const auditService = new AuditService(audit, users);
@@ -30,12 +32,12 @@ export const venueService = new VenueService(venues, audit);
 export const preferencesService = new PreferencesService(preferences, audit);
 export const userService = new UserService(users, audit);
 export const eventService = new EventService(
-  new PrismaEventRepo(),
+  events,
   venues,
   audit,
   new OpenMeteoAdapter(env.OPEN_METEO_BASE_URL),
 );
-export const budgetService = new BudgetService(venues);
+export const budgetService = new BudgetService(venues, new PrismaQuotationRepo(), events, audit);
 export const registrationService = new RegistrationService(
   new PrismaRegistrationRepo(),
   preferences,
